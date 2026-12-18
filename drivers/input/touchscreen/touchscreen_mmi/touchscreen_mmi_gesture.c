@@ -251,7 +251,7 @@ static int ts_mmi_gesture_handler(struct gesture_event_data *gev)
 			return 1;
 
 		ts_mmi_single_tap_handler(touch_cdev);
-		key_code = BTN_TRIGGER_HAPPY3;
+		key_code = KEY_POWER;
 		input_report_abs(sensor_pdata->input_sensor_dev, ABS_X, gev->evdata.x);
 		input_report_abs(sensor_pdata->input_sensor_dev, ABS_Y, gev->evdata.y);
 		pr_info("%s: single tap; x=%d, y=%d\n", __func__, gev->evdata.x, gev->evdata.y);
@@ -283,7 +283,7 @@ static int ts_mmi_gesture_handler(struct gesture_event_data *gev)
 		if (!(mode_type & TS_MMI_GESTURE_DOUBLE))
 			return 1;
 
-		key_code = BTN_TRIGGER_HAPPY6;
+		key_code = KEY_POWER;
 		input_report_abs(sensor_pdata->input_sensor_dev, ABS_X, gev->evdata.x);
 		input_report_abs(sensor_pdata->input_sensor_dev, ABS_Y, gev->evdata.y);
 		pr_info("%s: double tap; x=%d, y=%d\n", __func__, gev->evdata.x, gev->evdata.y);
@@ -618,6 +618,7 @@ int ts_mmi_gesture_init(struct ts_mmi_dev *touch_cdev)
 	__set_bit(BTN_TRIGGER_HAPPY4, sensor_input_dev->keybit);
 	__set_bit(BTN_TRIGGER_HAPPY5, sensor_input_dev->keybit);
 	__set_bit(BTN_TRIGGER_HAPPY6, sensor_input_dev->keybit);
+	__set_bit(KEY_POWER, sensor_input_dev->keybit);
 	__set_bit(EV_ABS, sensor_input_dev->evbit);
 	__set_bit(EV_SYN, sensor_input_dev->evbit);
 	/* TODO: fill in real screen resolution */
@@ -637,10 +638,12 @@ int ts_mmi_gesture_init(struct ts_mmi_dev *touch_cdev)
 	sensor_pdata->ps_cdev.sensors_enable = ts_mmi_sensor_set_enable;
 	sensor_pdata->touch_cdev = touch_cdev;
 
+#ifndef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
 	err = sensors_classdev_register(&sensor_input_dev->dev,
 				&sensor_pdata->ps_cdev);
 	if (err)
 		goto unregister_sensor_input_device;
+#endif
 
 	/* export report gesture function to vendor */
 	touch_cdev->mdata->exports.report_gesture = ts_mmi_gesture_handler;
@@ -649,9 +652,11 @@ int ts_mmi_gesture_init(struct ts_mmi_dev *touch_cdev)
 
 	return 0;
 
+#ifndef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
 unregister_sensor_input_device:
 	input_unregister_device(sensor_input_dev);
 	sensor_input_dev = NULL;
+#endif
 free_touch_events_data:
 	if (events_data)
 		devm_kfree(DEV_TS, events_data);
@@ -667,7 +672,9 @@ exit:
 
 int ts_mmi_gesture_remove(struct ts_mmi_dev *touch_cdev)
 {
+#ifndef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
 	sensors_classdev_unregister(&sensor_pdata->ps_cdev);
+#endif
 	input_unregister_device(sensor_pdata->input_sensor_dev);
 	devm_kfree(&sensor_pdata->input_sensor_dev->dev, sensor_pdata);
 	devm_kfree(DEV_TS, events_data);

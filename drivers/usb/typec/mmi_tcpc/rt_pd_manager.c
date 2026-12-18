@@ -30,11 +30,7 @@
 #include <linux/qti_power_supply.h>
 #endif
 #define RT_PD_MANAGER_VERSION	"0.0.8_G"
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,15,0)
-#define PROBE_CNT_MAX			15
-#else
-#define PROBE_CNT_MAX			3
-#endif
+#define PROBE_CNT_MAX			INT_MAX
 /* 10ms * 100 = 1000ms = 1s */
 #define USB_TYPE_POLLING_INTERVAL	10
 
